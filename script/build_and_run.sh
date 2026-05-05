@@ -17,9 +17,15 @@ fi
 
 swift build
 
+ICONSET_DIR="$ROOT_DIR/.build/AppIcon.iconset"
+ICON_FILE="$ROOT_DIR/.build/AppIcon.icns"
+swift "$ROOT_DIR/script/generate_app_icon.swift" "$ICONSET_DIR"
+/usr/bin/iconutil -c icns "$ICONSET_DIR" -o "$ICON_FILE"
+
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$EXECUTABLE" "$APP_DIR/Contents/MacOS/$APP_NAME"
+cp "$ICON_FILE" "$APP_DIR/Contents/Resources/AppIcon.icns"
 chmod +x "$APP_DIR/Contents/MacOS/$APP_NAME"
 
 cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
@@ -35,6 +41,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
   <string>com.michaelyap.clipshelf</string>
   <key>CFBundleName</key>
   <string>ClipShelf</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

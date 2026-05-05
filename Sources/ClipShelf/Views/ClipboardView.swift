@@ -57,21 +57,26 @@ struct ClipboardView: View {
                     }
                     .disabled(store.selectedItemIDs.isEmpty)
 
-                    Button(role: .destructive) {
-                        store.deleteSelectedClipboardItems()
-                    } label: {
-                        Label("Delete Selected", systemImage: "trash")
+                    if !store.selectedItemIDs.isEmpty {
+                        Button(role: .destructive) {
+                            store.deleteSelectedClipboardItems()
+                        } label: {
+                            Label("Delete \(store.selectedItemIDs.count)", systemImage: "trash")
+                        }
+                        .keyboardShortcut(.delete, modifiers: [])
                     }
-                    .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(store.selectedItemIDs.isEmpty)
 
                     if title == "Clipboard" {
-                        Button(role: .destructive) {
-                            store.clearClipboardHistory()
+                        Menu {
+                            Button(role: .destructive) {
+                                store.clearClipboardHistory()
+                            } label: {
+                                Label("Clear Entire History", systemImage: "trash.slash")
+                            }
+                            .disabled(store.clipboardItems.isEmpty)
                         } label: {
-                            Label("Clear All", systemImage: "trash")
+                            Label("More", systemImage: "ellipsis.circle")
                         }
-                        .disabled(store.clipboardItems.isEmpty)
                     }
                 }
             }
@@ -92,16 +97,17 @@ struct ClipboardRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(item.preview.isEmpty ? item.title : item.preview)
+                    Text(item.title)
                         .lineLimit(1)
                     Spacer()
                     Text(Formatters.relativeDate.localizedString(for: item.copiedAt, relativeTo: Date()))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
-                Text(item.kind.label)
+                Text(item.preview.isEmpty ? item.kind.label : item.preview)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 4)
@@ -112,6 +118,7 @@ struct ClipboardDetailView: View {
     @EnvironmentObject private var store: ClipShelfStore
     let item: ClipboardItem?
     let selectedCount: Int
+    @State private var draftTitle = ""
 
     var body: some View {
         Group {
@@ -142,12 +149,22 @@ struct ClipboardDetailView: View {
             } else if let item {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            Label(item.kind.label, systemImage: item.kind.systemImage)
-                                .font(.headline)
-                            Spacer()
-                            Text(Formatters.itemDate.string(from: item.copiedAt))
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Label(item.kind.label, systemImage: item.kind.systemImage)
+                                    .font(.headline)
+                                Spacer()
+                                Text(Formatters.itemDate.string(from: item.copiedAt))
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            TextField("Item title", text: titleBinding(for: item))
+                                .font(.title2.bold())
+                                .textFieldStyle(.roundedBorder)
+
+                            Text(item.preview)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(2)
                         }
 
                         HStack {
@@ -213,6 +230,21 @@ struct ClipboardDetailView: View {
             } else {
                 ContentUnavailableView("No Clipboard Item Selected", systemImage: "list.clipboard")
             }
+        }
+        .onAppear {
+            draftTitle = item?.title ?? ""
+        }
+        .onChange(of: item?.id) { _, _ in
+            draftTitle = item?.title ?? ""
+        }
+    }
+
+    private func titleBinding(for item: ClipboardItem) -> Binding<String> {
+        Binding {
+            draftTitle.isEmpty ? item.title : draftTitle
+        } set: { newValue in
+            draftTitle = newValue
+            store.updateClipboardItemTitle(item, title: newValue)
         }
     }
 }

@@ -14,4 +14,4 @@ Four local SVG logo directions live in `assets/logo-options`.
 4. `clipshelf-option-4-cursor-shelf.svg`  
    More literal: shelf, document, and cursor/pointer for saved snippets.
 
-The current app header/menu bar mark follows option 1. Once a direction is chosen, convert the selected SVG into a proper `.icns` app icon and wire it into the bundle.
+The current app header/menu bar mark and generated app icon follow option 2.

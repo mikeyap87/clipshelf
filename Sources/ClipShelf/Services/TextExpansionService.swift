@@ -13,6 +13,7 @@ final class TextExpansionService: @unchecked Sendable {
     private var typedBuffer = ""
     private let maxBufferLength = 80
     private var isReplacing = false
+    private var clipboardSnapshotBeforeExpansion: PasteboardSnapshot?
 
     func start() {
         stop()
@@ -132,6 +133,7 @@ final class TextExpansionService: @unchecked Sendable {
         isReplacing = true
         let triggerLength = match.trigger.count
         let body = match.body
+        clipboardSnapshotBeforeExpansion = PasteboardSnapshot.capture(from: .general)
         typedBuffer = ""
         onProgrammaticPaste?()
 
@@ -139,8 +141,13 @@ final class TextExpansionService: @unchecked Sendable {
             guard let self else { return }
             self.deleteCharacters(count: triggerLength)
             self.paste(text: body)
-            self.isReplacing = false
-            self.onStatusChanged?("Expanded \(match.trigger)")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let self else { return }
+                self.clipboardSnapshotBeforeExpansion?.restore(to: .general)
+                self.clipboardSnapshotBeforeExpansion = nil
+                self.isReplacing = false
+                self.onStatusChanged?("Expanded \(match.trigger)")
+            }
         }
     }
 
@@ -172,5 +179,37 @@ final class TextExpansionService: @unchecked Sendable {
         up?.flags = flags
         down?.post(tap: .cghidEventTap)
         up?.post(tap: .cghidEventTap)
+    }
+}
+
+private struct PasteboardSnapshot {
+    let items: [[NSPasteboard.PasteboardType: Data]]
+
+    static func capture(from pasteboard: NSPasteboard) -> PasteboardSnapshot {
+        let capturedItems: [[NSPasteboard.PasteboardType: Data]] = pasteboard.pasteboardItems?.map { item in
+            var values: [NSPasteboard.PasteboardType: Data] = [:]
+            for type in item.types {
+                if let data = item.data(forType: type) {
+                    values[type] = data
+                }
+            }
+            return values
+        } ?? []
+        return PasteboardSnapshot(items: capturedItems)
+    }
+
+    func restore(to pasteboard: NSPasteboard) {
+        guard !items.isEmpty else {
+            return
+        }
+        let restoredItems = items.map { values in
+            let item = NSPasteboardItem()
+            for (type, data) in values {
+                item.setData(data, forType: type)
+            }
+            return item
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(restoredItems)
     }
 }

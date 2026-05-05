@@ -69,7 +69,7 @@ final class ClipboardMonitor: @unchecked Sendable {
             let paths = fileURLs.map(\.path)
             return ClipboardItem(
                 kind: .files,
-                title: "\(paths.count) copied file\(paths.count == 1 ? "" : "s")",
+                title: SmartTitleService.title(forFiles: paths),
                 preview: paths.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", "),
                 filePaths: paths
             )
@@ -86,17 +86,18 @@ final class ClipboardMonitor: @unchecked Sendable {
             let kind: ClipboardKind = URL(string: string.trimmingCharacters(in: .whitespacesAndNewlines))?.scheme == nil ? .text : .url
             return ClipboardItem(
                 kind: kind,
-                title: kind == .url ? "Copied link" : "Copied text",
+                title: SmartTitleService.title(forText: string, kind: kind),
                 preview: trimmed,
                 text: string
             )
         }
 
         if let image = NSImage(pasteboard: pasteboard),
-           let filename = storage.saveImage(image) {
+            let filename = storage.saveImage(image) {
+            let title = SmartTitleService.title(forImage: image)
             return ClipboardItem(
                 kind: .image,
-                title: "Copied image",
+                title: title,
                 preview: "\(Int(image.size.width)) x \(Int(image.size.height)) image",
                 imageFilename: filename
             )

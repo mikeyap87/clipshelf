@@ -16,9 +16,12 @@ Apple Text Replacement is useful for short text, but it becomes unreliable for l
 
 - Clipboard history for text, links, images, and file references.
 - Searchable history with delete, clear, pin, and copy-again actions.
+- Smart local item titles for text, links, files, and OCR-readable copied images/screenshots.
+- Manual title editing for clipboard items.
 - Snippet library with title, shortcut trigger, replacement body, tags, and enabled state.
 - Save any copied text item as a snippet.
 - Automatic typed shortcut replacement for long snippets.
+- Clipboard restoration after automatic expansion so the user's previous clipboard comes back.
 - Menu bar controls for opening the app, pausing capture, and toggling text replacement.
 - Privacy settings for paused capture, excluded apps, and likely-secret skipping.
 
@@ -32,6 +35,7 @@ ClipShelf is a private local Mac utility, not a cloud notes app or team snippet 
 - SwiftUI app with a normal main window and menu bar extra.
 - AppKit pasteboard access through `NSPasteboard`.
 - Global keyboard event monitoring through a `CGEvent` tap.
+- Local on-device image text recognition through Apple's Vision framework.
 - Local JSON storage under `~/Library/Application Support/ClipShelf`.
 - Copied images are stored as PNG files under `~/Library/Application Support/ClipShelf/Images`.
 
@@ -55,7 +59,7 @@ Then grant permissions from inside ClipShelf Settings if automatic text replacem
 - V1 prioritizes automatic typed replacement over a picker because Michael wants zero extra search/select steps.
 - QuickPicker-style search can be added later as a fallback for apps that block automatic expansion.
 - Cloud sync, rich text, OCR, and iPhone sync are intentionally out of V1.
-- Four logo directions are tracked in `docs/LOGO_OPTIONS.md`; the current in-app mark follows option 1.
+- Four logo directions are tracked in `docs/LOGO_OPTIONS.md`; the current in-app mark and generated app icon follow option 2.
 
 ## Current Limitations
 

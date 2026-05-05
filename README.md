@@ -13,6 +13,9 @@ It is designed for reusable long text that is too large or too awkward for Apple
 - Lets you create snippets manually.
 - Lets you create snippets from copied text.
 - Watches for typed snippet triggers and attempts automatic replacement.
+- Restores your previous clipboard after a snippet expands, so the snippet text does not permanently replace what you had copied.
+- Gives new clipboard items smarter titles and lets you rename them manually.
+- Uses local on-device text recognition to try naming copied screenshots/images when text is visible.
 - Lets you pause clipboard capture.
 - Skips obvious passwords, tokens, API keys, and credit-card-like text by default.
 - Keeps data local under `~/Library/Application Support/ClipShelf`.

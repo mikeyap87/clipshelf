@@ -166,6 +166,15 @@ final class ClipShelfStore: ObservableObject {
         persistClipboard()
     }
 
+    func updateClipboardItemTitle(_ item: ClipboardItem, title: String) {
+        guard let index = clipboardItems.firstIndex(where: { $0.id == item.id }) else {
+            return
+        }
+        clipboardItems[index].title = SmartTitleService.clippedTitle(title)
+        persistClipboard()
+        statusMessage = "Title updated"
+    }
+
     func copyAgain(_ item: ClipboardItem) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -277,7 +286,7 @@ final class ClipShelfStore: ObservableObject {
         }
         textExpansionService.onProgrammaticPaste = { [weak self] in
             Task { @MainActor in
-                self?.clipboardMonitor.ignoreProgrammaticPaste()
+                self?.clipboardMonitor.ignoreProgrammaticPaste(for: 3)
             }
         }
         textExpansionService.onStatusChanged = { [weak self] message in

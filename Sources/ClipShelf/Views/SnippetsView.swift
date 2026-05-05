@@ -21,11 +21,19 @@ struct SnippetsView: View {
             }
             .navigationTitle("Snippets")
             .toolbar {
-                ToolbarItem {
+                ToolbarItemGroup {
                     Button {
                         store.addBlankSnippet()
                     } label: {
                         Label("New Snippet", systemImage: "plus")
+                    }
+
+                    if let snippet = store.selectedSnippet {
+                        Button(role: .destructive) {
+                            store.deleteSnippet(snippet)
+                        } label: {
+                            Label("Delete Snippet", systemImage: "trash")
+                        }
                     }
                 }
             }
