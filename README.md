@@ -29,6 +29,8 @@ Automatic text replacement requires macOS privacy permissions. Open ClipShelf, g
 
 Clipboard history works with fewer permissions, but automatic typed replacement will not work globally until macOS allows the app to watch typing and paste replacement text.
 
+The Settings screen shows both permission states separately. Input Monitoring lets ClipShelf see typed shortcuts such as `;batch`; Accessibility lets ClipShelf remove the shortcut and paste the saved replacement text.
+
 ## Build And Run
 
 ```bash

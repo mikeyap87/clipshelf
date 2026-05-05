@@ -14,10 +14,20 @@ struct SettingsView: View {
 
             Section("Automatic Text Replacement") {
                 Toggle("Replace typed shortcuts automatically", isOn: expansionBinding)
-                Button("Request Mac Permissions") {
+                LabeledContent("Permission Status") {
+                    Text(store.permissionStatus.summary)
+                        .foregroundStyle(store.permissionStatus.canWatchTyping && store.permissionStatus.canPasteIntoApps ? .green : .orange)
+                }
+                Text(store.permissionStatus.detail)
+                    .foregroundStyle(.secondary)
+
+                Button("Request Text Replacement Permissions") {
                     store.requestAccessibilityPermission()
                 }
-                Text("macOS may require Accessibility and Input Monitoring permissions before ClipShelf can watch typed shortcuts or paste long replacement text into other apps.")
+                Button("Refresh Permission Status") {
+                    store.refreshPermissionStatus()
+                }
+                Text("ClipShelf needs Input Monitoring to see typed shortcuts like ;batch, and Accessibility to delete the typed shortcut and paste the saved text.")
                     .foregroundStyle(.secondary)
             }
 

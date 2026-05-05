@@ -11,6 +11,7 @@ final class ClipShelfStore: ObservableObject {
     @Published var selectedItemIDs: Set<ClipboardItem.ID> = []
     @Published var selectedSnippetID: Snippet.ID?
     @Published var statusMessage = "Ready"
+    @Published var permissionStatus = TextExpansionService.currentPermissions()
 
     let storage: AppStorageService
     let clipboardMonitor: ClipboardMonitor
@@ -76,6 +77,7 @@ final class ClipShelfStore: ObservableObject {
     }
 
     func start() {
+        refreshPermissionStatus()
         clipboardMonitor.start()
         textExpansionService.start()
     }
@@ -245,9 +247,15 @@ final class ClipShelfStore: ObservableObject {
     }
 
     func requestAccessibilityPermission() {
-        let promptKey = "AXTrustedCheckOptionPrompt" as CFString
-        let options = [promptKey: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+        permissionStatus = TextExpansionService.requestPermissions()
+        statusMessage = permissionStatus.summary
+        if settings.expansionEnabled {
+            textExpansionService.start()
+        }
+    }
+
+    func refreshPermissionStatus() {
+        permissionStatus = TextExpansionService.currentPermissions()
     }
 
     func imageURL(for item: ClipboardItem) -> URL? {

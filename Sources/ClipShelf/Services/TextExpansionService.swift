@@ -15,8 +15,30 @@ final class TextExpansionService: @unchecked Sendable {
     private var isReplacing = false
     private var clipboardSnapshotBeforeExpansion: PasteboardSnapshot?
 
+    static func currentPermissions() -> TextReplacementPermissions {
+        TextReplacementPermissions(
+            canWatchTyping: CGPreflightListenEventAccess(),
+            canPasteIntoApps: AXIsProcessTrusted()
+        )
+    }
+
+    @discardableResult
+    static func requestPermissions() -> TextReplacementPermissions {
+        let promptKey = "AXTrustedCheckOptionPrompt" as CFString
+        let options = [promptKey: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        _ = CGRequestListenEventAccess()
+        return currentPermissions()
+    }
+
     func start() {
         stop()
+
+        let permissions = Self.currentPermissions()
+        guard permissions.canWatchTyping else {
+            onStatusChanged?("Text replacement needs Input Monitoring permission")
+            return
+        }
 
         let mask = (1 << CGEventType.keyDown.rawValue)
         let pointer = Unmanaged.passUnretained(self).toOpaque()
@@ -44,7 +66,7 @@ final class TextExpansionService: @unchecked Sendable {
             CFRunLoopAddSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
         }
         CGEvent.tapEnable(tap: eventTap, enable: true)
-        onStatusChanged?("Text replacement is watching for shortcuts")
+        onStatusChanged?(permissions.canPasteIntoApps ? "Text replacement is watching for shortcuts" : "Text replacement needs Accessibility permission to paste")
     }
 
     func stop() {
@@ -130,6 +152,12 @@ final class TextExpansionService: @unchecked Sendable {
             return
         }
 
+        guard AXIsProcessTrusted() else {
+            typedBuffer = ""
+            onStatusChanged?("Shortcut seen, but Accessibility permission is needed to paste")
+            return
+        }
+
         isReplacing = true
         let triggerLength = match.trigger.count
         let body = match.body
@@ -179,6 +207,28 @@ final class TextExpansionService: @unchecked Sendable {
         up?.flags = flags
         down?.post(tap: .cghidEventTap)
         up?.post(tap: .cghidEventTap)
+    }
+}
+
+struct TextReplacementPermissions {
+    let canWatchTyping: Bool
+    let canPasteIntoApps: Bool
+
+    var summary: String {
+        switch (canWatchTyping, canPasteIntoApps) {
+        case (true, true):
+            return "Ready"
+        case (false, true):
+            return "Needs Input Monitoring"
+        case (true, false):
+            return "Needs Accessibility"
+        case (false, false):
+            return "Needs Input Monitoring and Accessibility"
+        }
+    }
+
+    var detail: String {
+        "Input Monitoring: \(canWatchTyping ? "Allowed" : "Not allowed") · Accessibility: \(canPasteIntoApps ? "Allowed" : "Not allowed")"
     }
 }
 

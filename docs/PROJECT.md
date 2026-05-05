@@ -43,6 +43,11 @@ ClipShelf is a private local Mac utility, not a cloud notes app or team snippet 
 
 macOS controls global typing and paste automation. ClipShelf can build and launch without those permissions, but automatic replacement needs the user to approve Accessibility/Input Monitoring. Without those permissions, clipboard history can still be useful, but the main shortcut expansion goal remains blocked.
 
+The app now checks both permissions separately in Settings:
+
+- Input Monitoring: required to see typed triggers such as `;batch`.
+- Accessibility: required to delete the trigger and paste the saved snippet.
+
 ## Setup
 
 Run:
