@@ -22,61 +22,90 @@ enum ClipShelfSection: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @EnvironmentObject private var store: ClipShelfStore
-    @State private var selection: ClipShelfSection? = .clipboard
+    @State private var selection: ClipShelfSection = .clipboard
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                HStack(spacing: 10) {
-                    BrandMarkView(size: 30)
-                    Text("ClipShelf")
-                        .font(.headline)
-                }
-                .padding(.vertical, 8)
+        HStack(spacing: 0) {
+            AppSidebar(selection: $selection)
 
-                ForEach(ClipShelfSection.allCases) { section in
-                    Label(section.rawValue, systemImage: section.systemImage)
-                        .tag(section)
-                }
-            }
-            .listStyle(.sidebar)
-            .navigationTitle("ClipShelf")
-        } detail: {
+            Divider()
+
             Group {
-                switch selection ?? .clipboard {
-                case .clipboard:
-                    ClipboardView(items: store.filteredClipboardItems, title: "Clipboard")
-                case .snippets:
-                    SnippetsView()
-                case .pinned:
-                    ClipboardView(items: store.pinnedClipboardItems, title: "Pinned Items")
-                case .settings:
-                    SettingsView()
-                case .help:
-                    HelpView()
-                }
+                selectedView
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .searchable(text: $store.searchText, placement: .toolbar, prompt: "Search clipboard and snippets")
         .safeAreaInset(edge: .bottom) {
             StatusBar()
         }
     }
+
+    @ViewBuilder
+    private var selectedView: some View {
+        switch selection {
+        case .clipboard:
+            ClipboardView(items: store.filteredClipboardItems, title: "Clipboard")
+        case .snippets:
+            SnippetsView()
+        case .pinned:
+            ClipboardView(items: store.pinnedClipboardItems, title: "Pinned Items")
+        case .settings:
+            SettingsView()
+        case .help:
+            HelpView()
+        }
+    }
 }
 
-struct CaptureStatePill: View {
-    @EnvironmentObject private var store: ClipShelfStore
+struct AppSidebar: View {
+    @Binding var selection: ClipShelfSection
 
     var body: some View {
-        Button {
-            store.toggleCapture()
-        } label: {
-            Label(
-                store.settings.captureEnabled ? "Capture On" : "Paused",
-                systemImage: store.settings.captureEnabled ? "record.circle" : "pause.circle"
-            )
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 10) {
+                BrandMarkView(size: 32)
+                Text("ClipShelf")
+                    .font(.headline)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 54)
+
+            VStack(spacing: 4) {
+                ForEach(ClipShelfSection.allCases) { section in
+                    SidebarButton(section: section, isSelected: selection == section) {
+                        selection = section
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+
+            Spacer()
         }
-        .help(store.settings.captureEnabled ? "Pause clipboard capture" : "Resume clipboard capture")
+        .frame(width: 250)
+        .background(.bar)
+    }
+}
+
+struct SidebarButton: View {
+    let section: ClipShelfSection
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(section.rawValue, systemImage: section.systemImage)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isSelected ? Color.white : Color.primary)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isSelected ? Color.accentColor : Color.clear)
+        )
     }
 }
 

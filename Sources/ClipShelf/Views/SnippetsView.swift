@@ -29,13 +29,12 @@ struct SnippetsView: View {
             if let snippet = store.selectedSnippet {
                 SnippetEditorView(snippet: snippet)
                     .id(snippet.id)
-                    .frame(minWidth: 560)
+                    .frame(minWidth: 480)
             } else {
                 SnippetEmptyDetail()
-                    .frame(minWidth: 560)
+                    .frame(minWidth: 480)
             }
         }
-        .navigationTitle("Snippets")
     }
 }
 

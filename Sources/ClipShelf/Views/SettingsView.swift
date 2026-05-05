@@ -84,7 +84,6 @@ struct SettingsView: View {
             .frame(maxWidth: 900, alignment: .leading)
             .padding(28)
         }
-        .navigationTitle("Settings")
     }
 
     private var captureBinding: Binding<Bool> {

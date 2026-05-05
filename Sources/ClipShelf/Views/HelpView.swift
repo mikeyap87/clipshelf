@@ -74,7 +74,6 @@ struct HelpView: View {
             .frame(maxWidth: 980, alignment: .leading)
             .padding(28)
         }
-        .navigationTitle("Help")
         .onAppear {
             store.refreshPermissionStatus()
         }

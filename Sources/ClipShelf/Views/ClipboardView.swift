@@ -49,9 +49,8 @@ struct ClipboardView: View {
             .frame(minWidth: 360, idealWidth: 420, maxWidth: 500)
 
             ClipboardDetailView(item: store.selectedItem, selectedCount: store.selectedItemIDs.count)
-                .frame(minWidth: 560)
+                .frame(minWidth: 480)
         }
-        .navigationTitle(title)
     }
 }
 
@@ -230,6 +229,7 @@ struct ClipboardItemHeader: View {
                 Text(item.preview)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -285,6 +285,7 @@ struct ClipboardPreview: View {
                     .textSelection(.enabled)
                     .font(.body.monospaced())
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(18)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
             } else if let imageURL = store.imageURL(for: item),
