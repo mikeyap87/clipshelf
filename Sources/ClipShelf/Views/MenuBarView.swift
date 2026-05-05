@@ -6,6 +6,12 @@ struct MenuBarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                BrandMarkView(size: 28)
+                Text("ClipShelf")
+                    .font(.headline)
+            }
+
             Button("Open ClipShelf") {
                 openWindow(id: "main")
             }

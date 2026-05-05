@@ -8,6 +8,7 @@ final class ClipShelfStore: ObservableObject {
     @Published var settings: AppSettings
     @Published var searchText = ""
     @Published var selectedItemID: ClipboardItem.ID?
+    @Published var selectedItemIDs: Set<ClipboardItem.ID> = []
     @Published var selectedSnippetID: Snippet.ID?
     @Published var statusMessage = "Ready"
 
@@ -54,10 +55,17 @@ final class ClipShelfStore: ObservableObject {
     }
 
     var selectedItem: ClipboardItem? {
+        if let firstSelectedID = selectedItemIDs.first {
+            return clipboardItems.first { $0.id == firstSelectedID } ?? filteredClipboardItems.first
+        }
         guard let selectedItemID else {
             return filteredClipboardItems.first
         }
         return clipboardItems.first { $0.id == selectedItemID } ?? filteredClipboardItems.first
+    }
+
+    var selectedClipboardItems: [ClipboardItem] {
+        clipboardItems.filter { selectedItemIDs.contains($0.id) }
     }
 
     var selectedSnippet: Snippet? {
@@ -113,12 +121,35 @@ final class ClipShelfStore: ObservableObject {
     func deleteClipboardItems(at offsets: IndexSet, in source: [ClipboardItem]) {
         let ids = offsets.map { source[$0].id }
         clipboardItems.removeAll { ids.contains($0.id) }
+        selectedItemIDs.subtract(ids)
         persistClipboard()
     }
 
     func deleteClipboardItem(_ item: ClipboardItem) {
         clipboardItems.removeAll { $0.id == item.id }
+        selectedItemIDs.remove(item.id)
         persistClipboard()
+    }
+
+    func deleteSelectedClipboardItems() {
+        guard !selectedItemIDs.isEmpty else {
+            return
+        }
+        let count = selectedItemIDs.count
+        clipboardItems.removeAll { selectedItemIDs.contains($0.id) }
+        selectedItemIDs.removeAll()
+        persistClipboard()
+        statusMessage = "Deleted \(count) selected item\(count == 1 ? "" : "s")"
+    }
+
+    func selectAllClipboardItems(in source: [ClipboardItem]) {
+        selectedItemIDs = Set(source.map(\.id))
+        statusMessage = "Selected \(selectedItemIDs.count) item\(selectedItemIDs.count == 1 ? "" : "s")"
+    }
+
+    func clearClipboardSelection() {
+        selectedItemIDs.removeAll()
+        statusMessage = "Selection cleared"
     }
 
     func clearClipboardHistory() {

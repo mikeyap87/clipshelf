@@ -55,6 +55,7 @@ Then grant permissions from inside ClipShelf Settings if automatic text replacem
 - V1 prioritizes automatic typed replacement over a picker because Michael wants zero extra search/select steps.
 - QuickPicker-style search can be added later as a fallback for apps that block automatic expansion.
 - Cloud sync, rich text, OCR, and iPhone sync are intentionally out of V1.
+- Four logo directions are tracked in `docs/LOGO_OPTIONS.md`; the current in-app mark follows option 1.
 
 ## Current Limitations
 

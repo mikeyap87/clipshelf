@@ -3,7 +3,7 @@ import SwiftUI
 enum ClipShelfSection: String, CaseIterable, Identifiable {
     case clipboard = "Clipboard"
     case snippets = "Snippets"
-    case pinned = "Pinned"
+    case pinned = "Pinned Items"
     case settings = "Settings"
 
     var id: String { rawValue }
@@ -25,6 +25,13 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
+                HStack(spacing: 10) {
+                    BrandMarkView(size: 30)
+                    Text("ClipShelf")
+                        .font(.headline)
+                }
+                .padding(.vertical, 8)
+
                 ForEach(ClipShelfSection.allCases) { section in
                     Label(section.rawValue, systemImage: section.systemImage)
                         .tag(section)
@@ -40,7 +47,7 @@ struct ContentView: View {
                 case .snippets:
                     SnippetsView()
                 case .pinned:
-                    ClipboardView(items: store.pinnedClipboardItems, title: "Pinned")
+                    ClipboardView(items: store.pinnedClipboardItems, title: "Pinned Items")
                 case .settings:
                     SettingsView()
                 }
@@ -48,12 +55,6 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup {
                     CaptureStatePill()
-                    Button {
-                        store.addBlankSnippet()
-                        selection = .snippets
-                    } label: {
-                        Label("New Snippet", systemImage: "plus")
-                    }
                 }
             }
         }

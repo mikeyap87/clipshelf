@@ -7,7 +7,14 @@ struct ClipboardView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $store.selectedItemID) {
+            List(selection: $store.selectedItemIDs) {
+                if title == "Pinned Items" {
+                    Text("Pinned items are clipboard favorites. They stay easy to find, but they do not auto-expand like snippets.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 6)
+                }
+
                 ForEach(items) { item in
                     ClipboardRow(item: item)
                         .tag(item.id)
@@ -34,17 +41,42 @@ struct ClipboardView: View {
             }
             .navigationTitle(title)
             .toolbar {
-                ToolbarItem {
-                    Button(role: .destructive) {
-                        store.clearClipboardHistory()
+                ToolbarItemGroup {
+                    Button {
+                        store.selectAllClipboardItems(in: items)
                     } label: {
-                        Label("Clear All", systemImage: "trash")
+                        Label("Select All", systemImage: "checklist")
                     }
-                    .disabled(store.clipboardItems.isEmpty)
+                    .keyboardShortcut("a", modifiers: [.command])
+                    .disabled(items.isEmpty)
+
+                    Button {
+                        store.clearClipboardSelection()
+                    } label: {
+                        Label("Clear Selection", systemImage: "xmark.circle")
+                    }
+                    .disabled(store.selectedItemIDs.isEmpty)
+
+                    Button(role: .destructive) {
+                        store.deleteSelectedClipboardItems()
+                    } label: {
+                        Label("Delete Selected", systemImage: "trash")
+                    }
+                    .keyboardShortcut(.delete, modifiers: [])
+                    .disabled(store.selectedItemIDs.isEmpty)
+
+                    if title == "Clipboard" {
+                        Button(role: .destructive) {
+                            store.clearClipboardHistory()
+                        } label: {
+                            Label("Clear All", systemImage: "trash")
+                        }
+                        .disabled(store.clipboardItems.isEmpty)
+                    }
                 }
             }
         } detail: {
-            ClipboardDetailView(item: store.selectedItem)
+            ClipboardDetailView(item: store.selectedItem, selectedCount: store.selectedItemIDs.count)
         }
     }
 }
@@ -79,10 +111,35 @@ struct ClipboardRow: View {
 struct ClipboardDetailView: View {
     @EnvironmentObject private var store: ClipShelfStore
     let item: ClipboardItem?
+    let selectedCount: Int
 
     var body: some View {
         Group {
-            if let item {
+            if selectedCount > 1 {
+                VStack(spacing: 16) {
+                    Image(systemName: "checklist")
+                        .font(.system(size: 42))
+                        .foregroundStyle(.secondary)
+                    Text("\(selectedCount) Items Selected")
+                        .font(.title2.bold())
+                    Text("Use Delete Selected to remove them, or Clear Selection to start over.")
+                        .foregroundStyle(.secondary)
+                    HStack {
+                        Button(role: .destructive) {
+                            store.deleteSelectedClipboardItems()
+                        } label: {
+                            Label("Delete Selected", systemImage: "trash")
+                        }
+                        Button {
+                            store.clearClipboardSelection()
+                        } label: {
+                            Label("Clear Selection", systemImage: "xmark.circle")
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding()
+            } else if let item {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         HStack {

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="ClipShelf logo option 3">
+  <rect width="512" height="512" rx="118" fill="#F4F1EA"/>
+  <rect x="142" y="126" width="232" height="268" rx="48" fill="#FFFFFF" stroke="#1F2937" stroke-width="20"/>
+  <rect x="118" y="158" width="232" height="268" rx="48" fill="#DDE9F0" stroke="#1F2937" stroke-width="20"/>
+  <rect x="94" y="190" width="232" height="268" rx="48" fill="#FFFFFF" stroke="#1F2937" stroke-width="20"/>
+  <path d="M263 295c-14-24-40-37-72-31-45 8-74 48-66 91s48 70 93 62c31-6 53-26 62-53" fill="none" stroke="#216869" stroke-width="32" stroke-linecap="round"/>
+  <path d="M292 172h74M292 218h48" stroke="#1F2937" stroke-width="20" stroke-linecap="round"/>
+</svg>
