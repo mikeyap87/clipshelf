@@ -44,7 +44,7 @@ final class ClipShelfStore: ObservableObject {
     var filteredSnippets: [Snippet] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else {
-            return snippets.sorted { $0.updatedAt > $1.updatedAt }
+            return snippets
         }
         return snippets.filter {
             $0.title.lowercased().contains(query)
@@ -52,7 +52,6 @@ final class ClipShelfStore: ObservableObject {
             || $0.body.lowercased().contains(query)
             || $0.tags.joined(separator: " ").lowercased().contains(query)
         }
-        .sorted { $0.updatedAt > $1.updatedAt }
     }
 
     var selectedItem: ClipboardItem? {
@@ -160,6 +159,30 @@ final class ClipShelfStore: ObservableObject {
         statusMessage = "Clipboard history cleared"
     }
 
+    func moveClipboardItems(from source: IndexSet, to destination: Int, in visibleItems: [ClipboardItem]) {
+        let movedIDs = source.map { visibleItems[$0].id }
+        var reorderedVisibleIDs = visibleItems.map(\.id)
+        reorderedVisibleIDs.move(fromOffsets: source, toOffset: destination)
+
+        let oldItems = clipboardItems
+        let visibleIDSet = Set(reorderedVisibleIDs)
+        var nextVisibleIndex = 0
+        clipboardItems = oldItems.map { item in
+            guard visibleIDSet.contains(item.id),
+                  let replacementID = reorderedVisibleIDs[safe: nextVisibleIndex],
+                  let replacement = oldItems.first(where: { $0.id == replacementID })
+            else {
+                return item
+            }
+            nextVisibleIndex += 1
+            return replacement
+        }
+
+        selectedItemIDs = Set(movedIDs)
+        persistClipboard()
+        statusMessage = "Clipboard order updated"
+    }
+
     func togglePin(_ item: ClipboardItem) {
         guard let index = clipboardItems.firstIndex(where: { $0.id == item.id }) else {
             return
@@ -236,6 +259,30 @@ final class ClipShelfStore: ObservableObject {
         snippets.removeAll { $0.id == snippet.id }
         persistSnippets()
         selectedSnippetID = snippets.first?.id
+    }
+
+    func moveSnippets(from source: IndexSet, to destination: Int, in visibleSnippets: [Snippet]) {
+        let movedIDs = source.map { visibleSnippets[$0].id }
+        var reorderedVisibleIDs = visibleSnippets.map(\.id)
+        reorderedVisibleIDs.move(fromOffsets: source, toOffset: destination)
+
+        let oldSnippets = snippets
+        let visibleIDSet = Set(reorderedVisibleIDs)
+        var nextVisibleIndex = 0
+        snippets = oldSnippets.map { snippet in
+            guard visibleIDSet.contains(snippet.id),
+                  let replacementID = reorderedVisibleIDs[safe: nextVisibleIndex],
+                  let replacement = oldSnippets.first(where: { $0.id == replacementID })
+            else {
+                return snippet
+            }
+            nextVisibleIndex += 1
+            return replacement
+        }
+
+        selectedSnippetID = movedIDs.first ?? selectedSnippetID
+        persistSnippets()
+        statusMessage = "Snippet order updated"
     }
 
     func pasteSnippetBody(_ snippet: Snippet) {
@@ -362,16 +409,11 @@ final class ClipShelfStore: ObservableObject {
 
     private func filtered(_ items: [ClipboardItem]) -> [ClipboardItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let sorted = items.sorted {
-            if $0.isPinned != $1.isPinned {
-                return $0.isPinned && !$1.isPinned
-            }
-            return $0.copiedAt > $1.copiedAt
-        }
+        let ordered = items.filter(\.isPinned) + items.filter { !$0.isPinned }
         guard !query.isEmpty else {
-            return sorted
+            return ordered
         }
-        return sorted.filter {
+        return ordered.filter {
             $0.title.lowercased().contains(query)
             || $0.preview.lowercased().contains(query)
             || ($0.text ?? "").lowercased().contains(query)

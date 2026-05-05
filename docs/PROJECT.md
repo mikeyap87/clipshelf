@@ -16,6 +16,8 @@ Apple Text Replacement is useful for short text, but it becomes unreliable for l
 
 - Clipboard history for text, links, images, and file references.
 - Searchable history with delete, clear, pin, and copy-again actions.
+- Persistent split-pane widths for Clipboard, Snippets, and Pinned Items.
+- Manual drag reordering for clipboard items and snippets.
 - Smart local item titles for text, links, files, and OCR-readable copied images/screenshots.
 - Manual title editing for clipboard items.
 - Snippet library with title, shortcut trigger, replacement body, tags, and enabled state.

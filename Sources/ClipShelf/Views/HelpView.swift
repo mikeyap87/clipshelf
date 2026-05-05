@@ -67,7 +67,7 @@ struct HelpView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Useful Shortcuts")
                         .font(.title2.bold())
-                    Text("Command A selects visible clipboard items in the clipboard list. Shift click selects a range. Command click toggles individual items. Press Delete when selected items are ready to remove.")
+                    Text("Command A selects visible clipboard items in the clipboard list. Shift click selects a range. Command click toggles individual items. Drag clipboard items or snippets to reorder them. Press Delete when selected items are ready to remove.")
                         .foregroundStyle(.secondary)
                 }
             }

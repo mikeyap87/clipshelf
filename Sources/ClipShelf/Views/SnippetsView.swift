@@ -4,7 +4,12 @@ struct SnippetsView: View {
     @EnvironmentObject private var store: ClipShelfStore
 
     var body: some View {
-        HSplitView {
+        PersistentSplitView(
+            storageKey: "snippets.split.leftWidth",
+            defaultLeftWidth: 340,
+            minLeftWidth: 260,
+            minRightWidth: 560
+        ) {
             VStack(spacing: 0) {
                 SnippetListHeader()
                 Divider()
@@ -21,18 +26,18 @@ struct SnippetsView: View {
                                 }
                             }
                     }
+                    .onMove { source, destination in
+                        store.moveSnippets(from: source, to: destination, in: store.filteredSnippets)
+                    }
                 }
                 .listStyle(.sidebar)
             }
-            .frame(minWidth: 360, idealWidth: 420, maxWidth: 500)
-
+        } detail: {
             if let snippet = store.selectedSnippet {
                 SnippetEditorView(snippet: snippet)
                     .id(snippet.id)
-                    .frame(minWidth: 480)
             } else {
                 SnippetEmptyDetail()
-                    .frame(minWidth: 480)
             }
         }
     }
@@ -52,6 +57,9 @@ struct SnippetListHeader: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Text("Drag to reorder")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Button {
                     store.addBlankSnippet()
                 } label: {

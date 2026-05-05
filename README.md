@@ -10,6 +10,8 @@ It is designed for reusable long text that is too large or too awkward for Apple
 - Lets you search clipboard history.
 - Lets you delete one item or clear all history.
 - Lets you pin useful clipboard items.
+- Remembers split-pane widths after you resize Clipboard, Snippets, or Pinned Items.
+- Lets you drag clipboard items and snippets to reorder them.
 - Lets you create snippets manually.
 - Lets you create snippets from copied text.
 - Watches for typed snippet triggers and attempts automatic replacement.

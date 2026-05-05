@@ -6,7 +6,12 @@ struct ClipboardView: View {
     let title: String
 
     var body: some View {
-        HSplitView {
+        PersistentSplitView(
+            storageKey: title == "Pinned Items" ? "pinned.split.leftWidth" : "clipboard.split.leftWidth",
+            defaultLeftWidth: title == "Pinned Items" ? 360 : 410,
+            minLeftWidth: 280,
+            minRightWidth: 520
+        ) {
             VStack(spacing: 0) {
                 ClipboardListHeader(items: items, title: title)
 
@@ -43,13 +48,14 @@ struct ClipboardView: View {
                     .onDelete { offsets in
                         store.deleteClipboardItems(at: offsets, in: items)
                     }
+                    .onMove { source, destination in
+                        store.moveClipboardItems(from: source, to: destination, in: items)
+                    }
                 }
                 .listStyle(.sidebar)
             }
-            .frame(minWidth: 360, idealWidth: 420, maxWidth: 500)
-
+        } detail: {
             ClipboardDetailView(item: store.selectedItem, selectedCount: store.selectedItemIDs.count)
-                .frame(minWidth: 480)
         }
     }
 }
@@ -77,6 +83,8 @@ struct ClipboardListHeader: View {
                         store.selectAllClipboardItems(in: items)
                     }
                     .disabled(items.isEmpty)
+
+                    Text("Drag items to reorder them")
 
                     Button("Clear Selection") {
                         store.clearClipboardSelection()
