@@ -61,6 +61,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+/usr/bin/codesign --force --deep --sign - "$APP_DIR"
+
 if [[ "${1:-}" == "--verify" ]]; then
   /usr/bin/open -n "$APP_DIR"
   sleep 1
