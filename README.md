@@ -1,0 +1,45 @@
+# ClipShelf
+
+ClipShelf is a local-first macOS clipboard history and text replacement app.
+
+It is designed for reusable long text that is too large or too awkward for Apple Text Replacement. You can save clipboard history, delete what you do not need, turn copied text into snippets, and type shortcuts like `;proposal` to expand into long saved text.
+
+## What Works In This First Version
+
+- Saves copied text, links, images, and file references while the app is running.
+- Lets you search clipboard history.
+- Lets you delete one item or clear all history.
+- Lets you pin useful clipboard items.
+- Lets you create snippets manually.
+- Lets you create snippets from copied text.
+- Watches for typed snippet triggers and attempts automatic replacement.
+- Lets you pause clipboard capture.
+- Skips obvious passwords, tokens, API keys, and credit-card-like text by default.
+- Keeps data local under `~/Library/Application Support/ClipShelf`.
+
+## Mac Permissions
+
+Automatic text replacement requires macOS privacy permissions. Open ClipShelf, go to Settings, and use **Request Mac Permissions**. You may need to allow ClipShelf under:
+
+- System Settings -> Privacy & Security -> Accessibility
+- System Settings -> Privacy & Security -> Input Monitoring
+
+Clipboard history works with fewer permissions, but automatic typed replacement will not work globally until macOS allows the app to watch typing and paste replacement text.
+
+## Build And Run
+
+```bash
+./script/build_and_run.sh
+```
+
+The built app bundle is created at:
+
+```text
+dist/ClipShelf.app
+```
+
+## Privacy
+
+ClipShelf does not use cloud sync, analytics, or external services. Clipboard history and snippets stay on this Mac.
+
+Do not store passwords, private keys, API tokens, banking details, or other sensitive secrets as snippets.

@@ -1,0 +1,308 @@
+import AppKit
+import Foundation
+
+@MainActor
+final class ClipShelfStore: ObservableObject {
+    @Published var clipboardItems: [ClipboardItem]
+    @Published var snippets: [Snippet]
+    @Published var settings: AppSettings
+    @Published var searchText = ""
+    @Published var selectedItemID: ClipboardItem.ID?
+    @Published var selectedSnippetID: Snippet.ID?
+    @Published var statusMessage = "Ready"
+
+    let storage: AppStorageService
+    let clipboardMonitor: ClipboardMonitor
+    let textExpansionService: TextExpansionService
+
+    init(
+        storage: AppStorageService = AppStorageService(),
+        clipboardMonitor: ClipboardMonitor? = nil,
+        textExpansionService: TextExpansionService = TextExpansionService()
+    ) {
+        self.storage = storage
+        self.clipboardItems = storage.loadClipboardItems()
+        self.snippets = storage.loadSnippets()
+        self.settings = storage.loadSettings()
+        self.clipboardMonitor = clipboardMonitor ?? ClipboardMonitor(storage: storage)
+        self.textExpansionService = textExpansionService
+
+        configureServices()
+        pruneExpiredItems()
+    }
+
+    var filteredClipboardItems: [ClipboardItem] {
+        filtered(clipboardItems)
+    }
+
+    var pinnedClipboardItems: [ClipboardItem] {
+        filtered(clipboardItems.filter(\.isPinned))
+    }
+
+    var filteredSnippets: [Snippet] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else {
+            return snippets.sorted { $0.updatedAt > $1.updatedAt }
+        }
+        return snippets.filter {
+            $0.title.lowercased().contains(query)
+            || $0.trigger.lowercased().contains(query)
+            || $0.body.lowercased().contains(query)
+            || $0.tags.joined(separator: " ").lowercased().contains(query)
+        }
+        .sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    var selectedItem: ClipboardItem? {
+        guard let selectedItemID else {
+            return filteredClipboardItems.first
+        }
+        return clipboardItems.first { $0.id == selectedItemID } ?? filteredClipboardItems.first
+    }
+
+    var selectedSnippet: Snippet? {
+        guard let selectedSnippetID else {
+            return filteredSnippets.first
+        }
+        return snippets.first { $0.id == selectedSnippetID } ?? filteredSnippets.first
+    }
+
+    func start() {
+        clipboardMonitor.start()
+        textExpansionService.start()
+    }
+
+    func stop() {
+        clipboardMonitor.stop()
+        textExpansionService.stop()
+    }
+
+    func saveSettings() {
+        storage.saveSettings(settings)
+        statusMessage = settings.captureEnabled ? "Clipboard capture is on" : "Clipboard capture is paused"
+    }
+
+    func toggleCapture() {
+        settings.captureEnabled.toggle()
+        saveSettings()
+    }
+
+    func toggleExpansion() {
+        settings.expansionEnabled.toggle()
+        saveSettings()
+        if settings.expansionEnabled {
+            textExpansionService.start()
+        } else {
+            textExpansionService.stop()
+        }
+    }
+
+    func addClipboardItem(_ item: ClipboardItem) {
+        if let existingIndex = clipboardItems.firstIndex(where: { $0.fingerprint == item.fingerprint }) {
+            var updated = clipboardItems.remove(at: existingIndex)
+            updated.copiedAt = Date()
+            clipboardItems.insert(updated, at: 0)
+        } else {
+            clipboardItems.insert(item, at: 0)
+        }
+        pruneExpiredItems()
+        persistClipboard()
+        statusMessage = "Saved \(item.kind.label.lowercased())"
+    }
+
+    func deleteClipboardItems(at offsets: IndexSet, in source: [ClipboardItem]) {
+        let ids = offsets.map { source[$0].id }
+        clipboardItems.removeAll { ids.contains($0.id) }
+        persistClipboard()
+    }
+
+    func deleteClipboardItem(_ item: ClipboardItem) {
+        clipboardItems.removeAll { $0.id == item.id }
+        persistClipboard()
+    }
+
+    func clearClipboardHistory() {
+        clipboardItems.removeAll()
+        persistClipboard()
+        statusMessage = "Clipboard history cleared"
+    }
+
+    func togglePin(_ item: ClipboardItem) {
+        guard let index = clipboardItems.firstIndex(where: { $0.id == item.id }) else {
+            return
+        }
+        clipboardItems[index].isPinned.toggle()
+        persistClipboard()
+    }
+
+    func copyAgain(_ item: ClipboardItem) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        switch item.kind {
+        case .text, .url:
+            if let text = item.text {
+                pasteboard.setString(text, forType: .string)
+            }
+        case .image:
+            if let filename = item.imageFilename,
+               let image = NSImage(contentsOf: storage.imageURL(for: filename)) {
+                pasteboard.writeObjects([image])
+            }
+        case .files:
+            let urls = item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }
+            pasteboard.writeObjects(urls)
+        }
+        clipboardMonitor.ignoreProgrammaticPaste()
+        statusMessage = "Copied again"
+    }
+
+    func makeSnippet(from item: ClipboardItem) {
+        guard let text = item.text, !text.isEmpty else {
+            statusMessage = "Only text can become a snippet"
+            return
+        }
+        let trigger = nextAvailableTrigger(from: item.preview)
+        let snippet = Snippet(
+            title: item.kind == .url ? "Saved link" : "Saved text",
+            trigger: trigger,
+            body: text
+        )
+        snippets.insert(snippet, at: 0)
+        selectedSnippetID = snippet.id
+        persistSnippets()
+        statusMessage = "Snippet created"
+    }
+
+    func addBlankSnippet() {
+        let snippet = Snippet(title: "New snippet", trigger: ";new", body: "")
+        snippets.insert(snippet, at: 0)
+        selectedSnippetID = snippet.id
+        persistSnippets()
+    }
+
+    func updateSnippet(_ snippet: Snippet) {
+        guard let index = snippets.firstIndex(where: { $0.id == snippet.id }) else {
+            return
+        }
+        var updated = snippet
+        updated.updatedAt = Date()
+        snippets[index] = updated
+        persistSnippets()
+    }
+
+    func deleteSnippet(_ snippet: Snippet) {
+        snippets.removeAll { $0.id == snippet.id }
+        persistSnippets()
+        selectedSnippetID = snippets.first?.id
+    }
+
+    func pasteSnippetBody(_ snippet: Snippet) {
+        clipboardMonitor.ignoreProgrammaticPaste()
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(snippet.body, forType: .string)
+        statusMessage = "Copied snippet text"
+    }
+
+    func requestAccessibilityPermission() {
+        let promptKey = "AXTrustedCheckOptionPrompt" as CFString
+        let options = [promptKey: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+    }
+
+    func imageURL(for item: ClipboardItem) -> URL? {
+        guard let filename = item.imageFilename else {
+            return nil
+        }
+        return storage.imageURL(for: filename)
+    }
+
+    private func configureServices() {
+        clipboardMonitor.settingsProvider = { [weak self] in
+            MainActor.assumeIsolated {
+                self?.settings ?? AppSettings()
+            }
+        }
+        clipboardMonitor.onItemCaptured = { [weak self] item in
+            Task { @MainActor in
+                self?.addClipboardItem(item)
+            }
+        }
+        clipboardMonitor.onStatusChanged = { [weak self] message in
+            Task { @MainActor in
+                self?.statusMessage = message
+            }
+        }
+
+        textExpansionService.settingsProvider = { [weak self] in
+            MainActor.assumeIsolated {
+                self?.settings ?? AppSettings()
+            }
+        }
+        textExpansionService.snippetsProvider = { [weak self] in
+            MainActor.assumeIsolated {
+                self?.snippets ?? []
+            }
+        }
+        textExpansionService.onProgrammaticPaste = { [weak self] in
+            Task { @MainActor in
+                self?.clipboardMonitor.ignoreProgrammaticPaste()
+            }
+        }
+        textExpansionService.onStatusChanged = { [weak self] message in
+            Task { @MainActor in
+                self?.statusMessage = message
+            }
+        }
+    }
+
+    private func filtered(_ items: [ClipboardItem]) -> [ClipboardItem] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let sorted = items.sorted {
+            if $0.isPinned != $1.isPinned {
+                return $0.isPinned && !$1.isPinned
+            }
+            return $0.copiedAt > $1.copiedAt
+        }
+        guard !query.isEmpty else {
+            return sorted
+        }
+        return sorted.filter {
+            $0.title.lowercased().contains(query)
+            || $0.preview.lowercased().contains(query)
+            || ($0.text ?? "").lowercased().contains(query)
+            || $0.filePaths.joined(separator: " ").lowercased().contains(query)
+        }
+    }
+
+    private func nextAvailableTrigger(from preview: String) -> String {
+        let words = preview
+            .lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+        let base = words.first.map { ";\($0.prefix(12))" } ?? ";snippet"
+        var candidate = base
+        var suffix = 2
+        while snippets.contains(where: { $0.trigger == candidate }) {
+            candidate = "\(base)\(suffix)"
+            suffix += 1
+        }
+        return candidate
+    }
+
+    private func pruneExpiredItems() {
+        guard settings.retentionDays > 0 else {
+            return
+        }
+        let cutoff = Calendar.current.date(byAdding: .day, value: -settings.retentionDays, to: Date()) ?? .distantPast
+        clipboardItems.removeAll { !$0.isPinned && $0.copiedAt < cutoff }
+    }
+
+    private func persistClipboard() {
+        storage.saveClipboardItems(clipboardItems)
+    }
+
+    private func persistSnippets() {
+        storage.saveSnippets(snippets)
+    }
+}
