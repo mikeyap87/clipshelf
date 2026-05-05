@@ -6,83 +6,130 @@ struct ClipboardView: View {
     let title: String
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $store.selectedItemIDs) {
-                if title == "Pinned Items" {
-                    Text("Pinned items are clipboard favorites. They stay easy to find, but they do not auto-expand like snippets.")
+        HSplitView {
+            VStack(spacing: 0) {
+                ClipboardListHeader(items: items, title: title)
+
+                Divider()
+
+                List(selection: $store.selectedItemIDs) {
+                    if title == "Pinned Items" {
+                        Text("Pinned items are clipboard favorites. They stay easy to find, but they do not auto-expand like snippets.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 6)
+                    }
+
+                    ForEach(items) { item in
+                        ClipboardRow(item: item)
+                            .tag(item.id)
+                            .contextMenu {
+                                Button("Copy Again") {
+                                    store.copyAgain(item)
+                                }
+                                Button("Save as Snippet") {
+                                    store.makeSnippet(from: item)
+                                }
+                                .disabled(item.text == nil)
+                                Button(item.isPinned ? "Unpin" : "Pin") {
+                                    store.togglePin(item)
+                                }
+                                Divider()
+                                Button("Delete", role: .destructive) {
+                                    store.deleteClipboardItem(item)
+                                }
+                            }
+                    }
+                    .onDelete { offsets in
+                        store.deleteClipboardItems(at: offsets, in: items)
+                    }
+                }
+                .listStyle(.sidebar)
+            }
+            .frame(minWidth: 360, idealWidth: 420, maxWidth: 500)
+
+            ClipboardDetailView(item: store.selectedItem, selectedCount: store.selectedItemIDs.count)
+                .frame(minWidth: 560)
+        }
+        .navigationTitle(title)
+    }
+}
+
+struct ClipboardListHeader: View {
+    @EnvironmentObject private var store: ClipShelfStore
+    let items: [ClipboardItem]
+    let title: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                    Text(summaryText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .padding(.vertical, 6)
                 }
 
-                ForEach(items) { item in
-                    ClipboardRow(item: item)
-                        .tag(item.id)
-                        .contextMenu {
-                            Button("Copy Again") {
-                                store.copyAgain(item)
-                            }
-                            Button("Save as Snippet") {
-                                store.makeSnippet(from: item)
-                            }
-                            .disabled(item.text == nil)
-                            Button(item.isPinned ? "Unpin" : "Pin") {
-                                store.togglePin(item)
-                            }
-                            Divider()
-                            Button("Delete", role: .destructive) {
-                                store.deleteClipboardItem(item)
-                            }
-                        }
-                }
-                .onDelete { offsets in
-                    store.deleteClipboardItems(at: offsets, in: items)
-                }
-            }
-            .navigationTitle(title)
-            .toolbar {
-                ToolbarItemGroup {
-                    Button {
+                Spacer()
+
+                Menu {
+                    Button("Select All") {
                         store.selectAllClipboardItems(in: items)
-                    } label: {
-                        Label("Select All", systemImage: "checklist")
                     }
-                    .keyboardShortcut("a", modifiers: [.command])
                     .disabled(items.isEmpty)
 
-                    Button {
+                    Button("Clear Selection") {
                         store.clearClipboardSelection()
-                    } label: {
-                        Label("Clear Selection", systemImage: "xmark.circle")
                     }
                     .disabled(store.selectedItemIDs.isEmpty)
 
-                    if !store.selectedItemIDs.isEmpty {
-                        Button(role: .destructive) {
-                            store.deleteSelectedClipboardItems()
-                        } label: {
-                            Label("Delete \(store.selectedItemIDs.count)", systemImage: "trash")
-                        }
-                        .keyboardShortcut(.delete, modifiers: [])
-                    }
-
                     if title == "Clipboard" {
-                        Menu {
-                            Button(role: .destructive) {
-                                store.clearClipboardHistory()
-                            } label: {
-                                Label("Clear Entire History", systemImage: "trash.slash")
-                            }
-                            .disabled(store.clipboardItems.isEmpty)
-                        } label: {
-                            Label("More", systemImage: "ellipsis.circle")
+                        Divider()
+                        Button("Clear Entire History", role: .destructive) {
+                            store.clearClipboardHistory()
                         }
+                        .disabled(store.clipboardItems.isEmpty)
                     }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.button)
+                .help("More clipboard actions")
+            }
+
+            if !store.selectedItemIDs.isEmpty {
+                HStack(spacing: 8) {
+                    Text("\(store.selectedItemIDs.count) selected")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Spacer()
+
+                    Button("Clear") {
+                        store.clearClipboardSelection()
+                    }
+                    .controlSize(.small)
+
+                    Button(role: .destructive) {
+                        store.deleteSelectedClipboardItems()
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    .controlSize(.small)
+                    .keyboardShortcut(.delete, modifiers: [])
                 }
             }
-        } detail: {
-            ClipboardDetailView(item: store.selectedItem, selectedCount: store.selectedItemIDs.count)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    private var summaryText: String {
+        if items.isEmpty {
+            return title == "Clipboard" ? "Copy text, links, files, or images to save them here." : "Pinned clipboard favorites appear here."
+        }
+        return "\(items.count) item\(items.count == 1 ? "" : "s")"
     }
 }
 
@@ -104,6 +151,7 @@ struct ClipboardRow: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
+
                 Text(item.preview.isEmpty ? item.kind.label : item.preview)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -123,112 +171,21 @@ struct ClipboardDetailView: View {
     var body: some View {
         Group {
             if selectedCount > 1 {
-                VStack(spacing: 16) {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 42))
-                        .foregroundStyle(.secondary)
-                    Text("\(selectedCount) Items Selected")
-                        .font(.title2.bold())
-                    Text("Use Delete Selected to remove them, or Clear Selection to start over.")
-                        .foregroundStyle(.secondary)
-                    HStack {
-                        Button(role: .destructive) {
-                            store.deleteSelectedClipboardItems()
-                        } label: {
-                            Label("Delete Selected", systemImage: "trash")
-                        }
-                        Button {
-                            store.clearClipboardSelection()
-                        } label: {
-                            Label("Clear Selection", systemImage: "xmark.circle")
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding()
+                MultiSelectionDetail(selectedCount: selectedCount)
             } else if let item {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Label(item.kind.label, systemImage: item.kind.systemImage)
-                                    .font(.headline)
-                                Spacer()
-                                Text(Formatters.itemDate.string(from: item.copiedAt))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            TextField("Item title", text: titleBinding(for: item))
-                                .font(.title2.bold())
-                                .textFieldStyle(.roundedBorder)
-
-                            Text(item.preview)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-
-                        HStack {
-                            Button {
-                                store.copyAgain(item)
-                            } label: {
-                                Label("Copy Again", systemImage: "doc.on.doc")
-                            }
-
-                            Button {
-                                store.makeSnippet(from: item)
-                            } label: {
-                                Label("Save as Snippet", systemImage: "text.badge.plus")
-                            }
-                            .disabled(item.text == nil)
-
-                            Button {
-                                store.togglePin(item)
-                            } label: {
-                                Label(item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash" : "pin")
-                            }
-
-                            Button(role: .destructive) {
-                                store.deleteClipboardItem(item)
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
-
+                    VStack(alignment: .leading, spacing: 18) {
+                        ClipboardItemHeader(item: item, draftTitle: titleBinding(for: item))
+                        ClipboardActions(item: item)
                         Divider()
-
-                        if let text = item.text {
-                            Text(text)
-                                .textSelection(.enabled)
-                                .font(.body.monospaced())
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding()
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                        } else if let imageURL = store.imageURL(for: item),
-                                  let nsImage = NSImage(contentsOf: imageURL) {
-                            Image(nsImage: nsImage)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                        } else if !item.filePaths.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                ForEach(item.filePaths, id: \.self) { path in
-                                    Text(path)
-                                        .textSelection(.enabled)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                        } else {
-                            ContentUnavailableView("No Preview", systemImage: "eye.slash")
-                        }
+                        ClipboardPreview(item: item)
                     }
-                    .padding()
+                    .frame(maxWidth: 880, alignment: .leading)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 24)
                 }
             } else {
-                ContentUnavailableView("No Clipboard Item Selected", systemImage: "list.clipboard")
+                ClipboardEmptyDetail()
             }
         }
         .onAppear {
@@ -245,6 +202,154 @@ struct ClipboardDetailView: View {
         } set: { newValue in
             draftTitle = newValue
             store.updateClipboardItemTitle(item, title: newValue)
+        }
+    }
+}
+
+struct ClipboardItemHeader: View {
+    let item: ClipboardItem
+    @Binding var draftTitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label(item.kind.label, systemImage: item.kind.systemImage)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(Formatters.itemDate.string(from: item.copiedAt))
+                    .foregroundStyle(.secondary)
+            }
+
+            TextField("Item title", text: $draftTitle)
+                .font(.title2.weight(.semibold))
+                .textFieldStyle(.plain)
+                .padding(.vertical, 6)
+
+            if !item.preview.isEmpty {
+                Text(item.preview)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+    }
+}
+
+struct ClipboardActions: View {
+    @EnvironmentObject private var store: ClipShelfStore
+    let item: ClipboardItem
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {
+                store.copyAgain(item)
+            } label: {
+                Label("Copy Again", systemImage: "doc.on.doc")
+            }
+
+            Button {
+                store.makeSnippet(from: item)
+            } label: {
+                Label("Save as Snippet", systemImage: "text.badge.plus")
+            }
+            .disabled(item.text == nil)
+            .help(item.text == nil ? "Only text clipboard items can become snippets." : "Turn this copied text into a reusable shortcut.")
+
+            Button {
+                store.togglePin(item)
+            } label: {
+                Label(item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash" : "pin")
+            }
+            .help("Keep this clipboard item easy to find.")
+
+            Spacer()
+
+            Button(role: .destructive) {
+                store.deleteClipboardItem(item)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .buttonStyle(.bordered)
+    }
+}
+
+struct ClipboardPreview: View {
+    @EnvironmentObject private var store: ClipShelfStore
+    let item: ClipboardItem
+
+    var body: some View {
+        Group {
+            if let text = item.text {
+                Text(text)
+                    .textSelection(.enabled)
+                    .font(.body.monospaced())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+            } else if let imageURL = store.imageURL(for: item),
+                      let nsImage = NSImage(contentsOf: imageURL) {
+                Image(nsImage: nsImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .padding(18)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+            } else if !item.filePaths.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(item.filePaths, id: \.self) { path in
+                        Text(path)
+                            .textSelection(.enabled)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+            } else {
+                ContentUnavailableView("No Preview", systemImage: "eye.slash")
+            }
+        }
+    }
+}
+
+struct MultiSelectionDetail: View {
+    @EnvironmentObject private var store: ClipShelfStore
+    let selectedCount: Int
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "checklist")
+                .font(.system(size: 42))
+                .foregroundStyle(.secondary)
+            Text("\(selectedCount) Items Selected")
+                .font(.title2.bold())
+            Text("Delete them together, or clear the selection to inspect one item.")
+                .foregroundStyle(.secondary)
+            HStack {
+                Button(role: .destructive) {
+                    store.deleteSelectedClipboardItems()
+                } label: {
+                    Label("Delete Selected", systemImage: "trash")
+                }
+                Button {
+                    store.clearClipboardSelection()
+                } label: {
+                    Label("Clear Selection", systemImage: "xmark.circle")
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+}
+
+struct ClipboardEmptyDetail: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("Copy Something", systemImage: "list.clipboard")
+        } description: {
+            Text("ClipShelf will save copied text, links, images, and files while capture is on.")
         }
     }
 }

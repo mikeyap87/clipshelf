@@ -25,6 +25,7 @@ Apple Text Replacement is useful for short text, but it becomes unreliable for l
 - Clipboard restoration after automatic expansion so the user's previous clipboard comes back.
 - Menu bar controls for opening the app, pausing capture, and toggling text replacement.
 - Privacy settings for paused capture, excluded apps, and likely-secret skipping.
+- Help/onboarding section with setup checklist, workflow explanations, and shortcut guidance.
 
 ## Positioning
 
@@ -75,3 +76,7 @@ The run script now installs and launches `/Applications/ClipShelf.app` by defaul
 - Some apps may block simulated backspace/paste behavior even after permissions are granted.
 - The app detects obvious secrets, but it cannot guarantee every private value is caught.
 - Optional cloud AI naming is not enabled. Current title generation is local only, including on-device OCR for readable image text.
+
+## Latest UX Pass
+
+The 2026-05-05 UX pass removed crowded top toolbar controls, replaced nested navigation split views with cleaner Mac split panes, moved bulk actions into section headers, added contextual empty states, and added a Help section for onboarding.

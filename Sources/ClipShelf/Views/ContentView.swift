@@ -5,6 +5,7 @@ enum ClipShelfSection: String, CaseIterable, Identifiable {
     case snippets = "Snippets"
     case pinned = "Pinned Items"
     case settings = "Settings"
+    case help = "Help"
 
     var id: String { rawValue }
 
@@ -14,6 +15,7 @@ enum ClipShelfSection: String, CaseIterable, Identifiable {
         case .snippets: "text.badge.plus"
         case .pinned: "pin"
         case .settings: "gearshape"
+        case .help: "questionmark.circle"
         }
     }
 }
@@ -50,11 +52,8 @@ struct ContentView: View {
                     ClipboardView(items: store.pinnedClipboardItems, title: "Pinned Items")
                 case .settings:
                     SettingsView()
-                }
-            }
-            .toolbar {
-                ToolbarItemGroup {
-                    CaptureStatePill()
+                case .help:
+                    HelpView()
                 }
             }
         }
@@ -86,6 +85,17 @@ struct StatusBar: View {
 
     var body: some View {
         HStack {
+            Button {
+                store.toggleCapture()
+            } label: {
+                Label(
+                    store.settings.captureEnabled ? "Capture On" : "Capture Paused",
+                    systemImage: store.settings.captureEnabled ? "record.circle" : "pause.circle"
+                )
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(store.settings.captureEnabled ? .green : .orange)
+
             Text(store.statusMessage)
                 .foregroundStyle(.secondary)
             Spacer()

@@ -5,72 +5,86 @@ struct SettingsView: View {
     @State private var excludedAppsText = ""
 
     var body: some View {
-        Form {
-            Section("Capture") {
-                Toggle("Save clipboard history", isOn: captureBinding)
-                Toggle("Skip likely passwords, tokens, and keys", isOn: sensitiveBinding)
-                Stepper("Keep history for \(store.settings.retentionDays) days", value: retentionBinding, in: 1...365)
-            }
-
-            Section("Automatic Text Replacement") {
-                Toggle("Replace typed shortcuts automatically", isOn: expansionBinding)
-                LabeledContent("Permission Status") {
-                    Text(store.permissionStatus.summary)
-                        .foregroundStyle(store.permissionStatus.canWatchTyping && store.permissionStatus.canPasteIntoApps ? .green : .orange)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Settings")
+                        .font(.largeTitle.bold())
+                    Text("Control capture, text replacement permissions, privacy, and backups.")
+                        .foregroundStyle(.secondary)
                 }
-                Text(store.permissionStatus.detail)
-                    .foregroundStyle(.secondary)
 
-                Button("Request Text Replacement Permissions") {
-                    store.requestAccessibilityPermission()
+                SettingsPanel("Capture") {
+                    Toggle("Save clipboard history", isOn: captureBinding)
+                    Toggle("Skip likely passwords, tokens, and keys", isOn: sensitiveBinding)
+                    Stepper("Keep history for \(store.settings.retentionDays) days", value: retentionBinding, in: 1...365)
                 }
-                Button("Refresh Permission Status") {
-                    store.refreshPermissionStatus()
-                }
-                Text("ClipShelf needs Input Monitoring to see typed shortcuts like ;batch, and Accessibility to delete the typed shortcut and paste the saved text.")
-                    .foregroundStyle(.secondary)
-            }
 
-            Section("Private Apps") {
-                TextField("One app name per line", text: $excludedAppsText, axis: .vertical)
-                    .font(.body.monospaced())
-                    .lineLimit(6...10)
-                    .onAppear {
-                        excludedAppsText = store.settings.excludedApps.joined(separator: "\n")
+                SettingsPanel("Automatic Text Replacement") {
+                    Toggle("Replace typed shortcuts automatically", isOn: expansionBinding)
+                    LabeledContent("Permission Status") {
+                        Text(store.permissionStatus.summary)
+                            .foregroundStyle(store.permissionStatus.canWatchTyping && store.permissionStatus.canPasteIntoApps ? .green : .orange)
                     }
-                    .onChange(of: excludedAppsText) { _, newValue in
-                        store.settings.excludedApps = newValue
-                            .split(separator: "\n")
-                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                            .filter { !$0.isEmpty }
-                        store.saveSettings()
+                    Text(store.permissionStatus.detail)
+                        .foregroundStyle(.secondary)
+
+                    HStack {
+                        Button("Request Permissions") {
+                            store.requestAccessibilityPermission()
+                        }
+                        Button("Refresh Status") {
+                            store.refreshPermissionStatus()
+                        }
                     }
-                Text("ClipShelf will not save clipboard content or expand shortcuts while one of these apps is active.")
-                    .foregroundStyle(.secondary)
-            }
+                    Text("Input Monitoring lets ClipShelf see shortcuts like ;batch. Accessibility lets it replace that shortcut with saved text.")
+                        .foregroundStyle(.secondary)
+                }
 
-            Section("Snippet Backups") {
-                Button("Export Snippets") {
-                    store.exportSnippetsBackup()
+                SettingsPanel("Private Apps") {
+                    TextField("One app name per line", text: $excludedAppsText, axis: .vertical)
+                        .font(.body.monospaced())
+                        .lineLimit(6...10)
+                        .onAppear {
+                            excludedAppsText = store.settings.excludedApps.joined(separator: "\n")
+                        }
+                        .onChange(of: excludedAppsText) { _, newValue in
+                            store.settings.excludedApps = newValue
+                                .split(separator: "\n")
+                                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                                .filter { !$0.isEmpty }
+                            store.saveSettings()
+                        }
+                    Text("ClipShelf will not save clipboard content or expand shortcuts while one of these apps is active.")
+                        .foregroundStyle(.secondary)
                 }
-                Button("Import Snippets") {
-                    store.importSnippetsBackup()
-                }
-                Text("Exports and imports local JSON backups of your snippets. Clipboard history stays separate.")
-                    .foregroundStyle(.secondary)
-            }
 
-            Section("Local Storage") {
-                Text(store.storage.baseURL.path)
-                    .textSelection(.enabled)
-                    .font(.body.monospaced())
-                Button("Clear Clipboard History", role: .destructive) {
-                    store.clearClipboardHistory()
+                SettingsPanel("Snippet Backups") {
+                    HStack {
+                        Button("Export Snippets") {
+                            store.exportSnippetsBackup()
+                        }
+                        Button("Import Snippets") {
+                            store.importSnippetsBackup()
+                        }
+                    }
+                    Text("Exports and imports local JSON backups of your snippets. Clipboard history stays separate.")
+                        .foregroundStyle(.secondary)
+                }
+
+                SettingsPanel("Local Storage") {
+                    Text(store.storage.baseURL.path)
+                        .textSelection(.enabled)
+                        .font(.body.monospaced())
+                    Button("Clear Clipboard History", role: .destructive) {
+                        store.clearClipboardHistory()
+                    }
                 }
             }
+            .frame(maxWidth: 900, alignment: .leading)
+            .padding(28)
         }
-        .formStyle(.grouped)
-        .padding()
+        .navigationTitle("Settings")
     }
 
     private var captureBinding: Binding<Bool> {
@@ -106,5 +120,26 @@ struct SettingsView: View {
             store.settings.retentionDays = value
             store.saveSettings()
         }
+    }
+}
+
+struct SettingsPanel<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.title3.bold())
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
 }

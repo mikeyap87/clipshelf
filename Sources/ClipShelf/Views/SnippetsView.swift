@@ -4,47 +4,65 @@ struct SnippetsView: View {
     @EnvironmentObject private var store: ClipShelfStore
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $store.selectedSnippetID) {
-                ForEach(store.filteredSnippets) { snippet in
-                    SnippetRow(snippet: snippet)
-                        .tag(snippet.id)
-                        .contextMenu {
-                            Button("Copy Body") {
-                                store.pasteSnippetBody(snippet)
+        HSplitView {
+            VStack(spacing: 0) {
+                SnippetListHeader()
+                Divider()
+                List(selection: $store.selectedSnippetID) {
+                    ForEach(store.filteredSnippets) { snippet in
+                        SnippetRow(snippet: snippet)
+                            .tag(snippet.id)
+                            .contextMenu {
+                                Button("Copy Body") {
+                                    store.pasteSnippetBody(snippet)
+                                }
+                                Button("Delete", role: .destructive) {
+                                    store.deleteSnippet(snippet)
+                                }
                             }
-                            Button("Delete", role: .destructive) {
-                                store.deleteSnippet(snippet)
-                            }
-                        }
-                }
-            }
-            .navigationTitle("Snippets")
-            .toolbar {
-                ToolbarItemGroup {
-                    Button {
-                        store.addBlankSnippet()
-                    } label: {
-                        Label("New Snippet", systemImage: "plus")
                     }
+                }
+                .listStyle(.sidebar)
+            }
+            .frame(minWidth: 360, idealWidth: 420, maxWidth: 500)
 
-                    if let snippet = store.selectedSnippet {
-                        Button(role: .destructive) {
-                            store.deleteSnippet(snippet)
-                        } label: {
-                            Label("Delete Snippet", systemImage: "trash")
-                        }
-                    }
-                }
-            }
-        } detail: {
             if let snippet = store.selectedSnippet {
                 SnippetEditorView(snippet: snippet)
                     .id(snippet.id)
+                    .frame(minWidth: 560)
             } else {
-                ContentUnavailableView("No Snippet Selected", systemImage: "text.badge.plus")
+                SnippetEmptyDetail()
+                    .frame(minWidth: 560)
             }
         }
+        .navigationTitle("Snippets")
+    }
+}
+
+struct SnippetListHeader: View {
+    @EnvironmentObject private var store: ClipShelfStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Snippets")
+                        .font(.headline)
+                    Text(store.snippets.isEmpty ? "Create reusable shortcuts for long text." : "\(store.snippets.count) snippet\(store.snippets.count == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button {
+                    store.addBlankSnippet()
+                } label: {
+                    Label("New Snippet", systemImage: "plus")
+                }
+                .controlSize(.small)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }
 
@@ -62,11 +80,11 @@ struct SnippetRow: View {
                     Text(snippet.title)
                         .lineLimit(1)
                     Spacer()
-                    Text(snippet.trigger)
+                    Text(snippet.trigger.isEmpty ? "No shortcut" : snippet.trigger)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text(snippet.body.trimmedForPreview)
+                Text(snippet.body.isEmpty ? "Add replacement text" : snippet.body.trimmedForPreview)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -85,65 +103,79 @@ struct SnippetEditorView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Snippet")
-                    .font(.title2.bold())
-                Spacer()
-                Toggle("Enabled", isOn: $draft.isEnabled)
-                    .toggleStyle(.switch)
-                Button("Save") {
-                    store.updateSnippet(draft)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Snippet")
+                            .font(.title2.bold())
+                        Text("Type the shortcut in another app to expand the saved text.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("Enabled", isOn: $draft.isEnabled)
+                        .toggleStyle(.switch)
                 }
-                .keyboardShortcut("s", modifiers: [.command])
-                Button("Delete", role: .destructive) {
-                    store.deleteSnippet(draft)
-                }
-            }
 
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
-                GridRow {
-                    Text("Title")
-                        .foregroundStyle(.secondary)
-                    TextField("Proposal reply", text: $draft.title)
+                VStack(alignment: .leading, spacing: 12) {
+                    LabeledContent("Title") {
+                        TextField("Proposal reply", text: $draft.title)
+                    }
+                    LabeledContent("Shortcut") {
+                        TextField(";proposal", text: $draft.trigger)
+                            .font(.body.monospaced())
+                    }
+                    LabeledContent("Tags") {
+                        TextField("sales, email, application", text: tagsBinding)
+                    }
                 }
-                GridRow {
-                    Text("Shortcut")
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Replacement Text")
                         .foregroundStyle(.secondary)
-                    TextField(";proposal", text: $draft.trigger)
+                    TextEditor(text: $draft.body)
                         .font(.body.monospaced())
+                        .scrollContentBackground(.hidden)
+                        .padding(10)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                        .frame(minHeight: 300)
                 }
-                GridRow {
-                    Text("Tags")
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Notes")
                         .foregroundStyle(.secondary)
-                    TextField("sales, email, application", text: tagsBinding)
+                    TextField("Optional note", text: $draft.notes, axis: .vertical)
                 }
+
+                HStack {
+                    Button {
+                        store.updateSnippet(draft)
+                    } label: {
+                        Label("Save Changes", systemImage: "checkmark.circle")
+                    }
+                    .keyboardShortcut("s", modifiers: [.command])
+
+                    Button {
+                        store.pasteSnippetBody(draft)
+                    } label: {
+                        Label("Copy Text", systemImage: "doc.on.doc")
+                    }
+                    .disabled(draft.body.isEmpty)
+
+                    Spacer()
+
+                    Button(role: .destructive) {
+                        store.deleteSnippet(draft)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+                .buttonStyle(.bordered)
             }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Replacement Text")
-                    .foregroundStyle(.secondary)
-                TextEditor(text: $draft.body)
-                    .font(.body.monospaced())
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .frame(minHeight: 260)
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Notes")
-                    .foregroundStyle(.secondary)
-                TextField("Optional note", text: $draft.notes, axis: .vertical)
-            }
-
-            Text("Type \(draft.trigger.isEmpty ? "your shortcut" : draft.trigger) in another app to test automatic replacement after permissions are granted.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-
-            Spacer()
+            .frame(maxWidth: 880, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 24)
         }
-        .padding()
     }
 
     private var tagsBinding: Binding<String> {
@@ -155,5 +187,29 @@ struct SnippetEditorView: View {
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
         }
+    }
+}
+
+struct SnippetEmptyDetail: View {
+    @EnvironmentObject private var store: ClipShelfStore
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "text.badge.plus")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+            Text("Create a Snippet")
+                .font(.title2.bold())
+            Text("Save long text behind a shortcut like ;batch or ;reply.")
+                .foregroundStyle(.secondary)
+            Button {
+                store.addBlankSnippet()
+            } label: {
+                Label("New Snippet", systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
     }
 }
