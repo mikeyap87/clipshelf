@@ -6,6 +6,7 @@ PRODUCT_NAME="ClipShelf"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
+INSTALLED_APP_DIR="/Applications/$APP_NAME.app"
 EXECUTABLE="$ROOT_DIR/.build/debug/$PRODUCT_NAME"
 
 cd "$ROOT_DIR"
@@ -62,12 +63,14 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 PLIST
 
 /usr/bin/codesign --force --deep --sign - "$APP_DIR"
+/usr/bin/rsync -a --delete "$APP_DIR/" "$INSTALLED_APP_DIR/"
+/usr/bin/codesign --verify --deep --strict "$INSTALLED_APP_DIR"
 
 if [[ "${1:-}" == "--verify" ]]; then
-  /usr/bin/open -n "$APP_DIR"
+  /usr/bin/open -n "$INSTALLED_APP_DIR"
   sleep 1
   pgrep -x "$APP_NAME" >/dev/null
-  echo "$APP_NAME launched"
+  echo "$APP_NAME launched from $INSTALLED_APP_DIR"
 else
-  /usr/bin/open -n "$APP_DIR"
+  /usr/bin/open -n "$INSTALLED_APP_DIR"
 fi

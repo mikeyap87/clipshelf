@@ -246,6 +246,62 @@ final class ClipShelfStore: ObservableObject {
         statusMessage = "Copied snippet text"
     }
 
+    func exportSnippetsBackup() {
+        let panel = NSSavePanel()
+        panel.title = "Export Snippets"
+        panel.nameFieldStringValue = "ClipShelf Snippets \(Self.backupDateStamp()).json"
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return
+        }
+
+        let backup = SnippetBackup(exportedAt: Date(), snippets: snippets)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+
+        do {
+            let data = try encoder.encode(backup)
+            try data.write(to: url, options: [.atomic])
+            statusMessage = "Snippets exported"
+        } catch {
+            statusMessage = "Could not export snippets"
+        }
+    }
+
+    func importSnippetsBackup() {
+        let panel = NSOpenPanel()
+        panel.title = "Import Snippets"
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        do {
+            let data = try Data(contentsOf: url)
+            let importedSnippets: [Snippet]
+            if let backup = try? decoder.decode(SnippetBackup.self, from: data) {
+                importedSnippets = backup.snippets
+            } else {
+                importedSnippets = try decoder.decode([Snippet].self, from: data)
+            }
+
+            let count = mergeImportedSnippets(importedSnippets)
+            persistSnippets()
+            statusMessage = "Imported \(count) snippet\(count == 1 ? "" : "s")"
+        } catch {
+            statusMessage = "Could not import snippets"
+        }
+    }
+
     func requestAccessibilityPermission() {
         permissionStatus = TextExpansionService.requestPermissions()
         statusMessage = permissionStatus.summary
@@ -353,4 +409,45 @@ final class ClipShelfStore: ObservableObject {
     private func persistSnippets() {
         storage.saveSnippets(snippets)
     }
+
+    private func mergeImportedSnippets(_ imported: [Snippet]) -> Int {
+        var added = 0
+        for snippet in imported where !snippet.trigger.isEmpty || !snippet.body.isEmpty {
+            if let existingIndex = snippets.firstIndex(where: { $0.id == snippet.id }) {
+                snippets[existingIndex] = snippet
+                added += 1
+            } else {
+                var importedSnippet = snippet
+                if !importedSnippet.trigger.isEmpty,
+                   snippets.contains(where: { $0.trigger == importedSnippet.trigger }) {
+                    importedSnippet.trigger = nextAvailableImportedTrigger(importedSnippet.trigger)
+                    importedSnippet.title = "\(importedSnippet.title) copy"
+                }
+                snippets.insert(importedSnippet, at: 0)
+                added += 1
+            }
+        }
+        return added
+    }
+
+    private func nextAvailableImportedTrigger(_ trigger: String) -> String {
+        var suffix = 2
+        var candidate = "\(trigger)\(suffix)"
+        while snippets.contains(where: { $0.trigger == candidate }) {
+            suffix += 1
+            candidate = "\(trigger)\(suffix)"
+        }
+        return candidate
+    }
+
+    private static func backupDateStamp() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH-mm"
+        return formatter.string(from: Date())
+    }
+}
+
+struct SnippetBackup: Codable {
+    var exportedAt: Date
+    var snippets: [Snippet]
 }

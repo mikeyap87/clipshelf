@@ -16,6 +16,7 @@ It is designed for reusable long text that is too large or too awkward for Apple
 - Restores your previous clipboard after a snippet expands, so the snippet text does not permanently replace what you had copied.
 - Gives new clipboard items smarter titles and lets you rename them manually.
 - Uses local on-device text recognition to try naming copied screenshots/images when text is visible.
+- Exports and imports local snippet backups.
 - Lets you pause clipboard capture.
 - Skips obvious passwords, tokens, API keys, and credit-card-like text by default.
 - Keeps data local under `~/Library/Application Support/ClipShelf`.
@@ -41,6 +42,12 @@ The built app bundle is created at:
 
 ```text
 dist/ClipShelf.app
+```
+
+The run script also installs the verified app bundle to:
+
+```text
+/Applications/ClipShelf.app
 ```
 
 ## Privacy

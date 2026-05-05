@@ -49,6 +49,17 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Snippet Backups") {
+                Button("Export Snippets") {
+                    store.exportSnippetsBackup()
+                }
+                Button("Import Snippets") {
+                    store.importSnippetsBackup()
+                }
+                Text("Exports and imports local JSON backups of your snippets. Clipboard history stays separate.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Local Storage") {
                 Text(store.storage.baseURL.path)
                     .textSelection(.enabled)
