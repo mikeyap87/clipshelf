@@ -1,10 +1,48 @@
 # ClipShelf
 
-ClipShelf is a local-first macOS clipboard history and text replacement app.
+ClipShelf is a local-first macOS clipboard history and text expansion app for reusable text that is too large, too structured, or too awkward for Apple Text Replacement.
 
-It is designed for reusable long text that is too large or too awkward for Apple Text Replacement. You can save clipboard history, delete what you do not need, turn copied text into snippets, and type shortcuts like `;proposal` to expand into long saved text.
+It is designed for people who regularly reuse long snippets such as proposals, outreach, support replies, templates, and notes, and who want those snippets to stay local instead of moving into a cloud clipboard manager.
 
-## What Works In This First Version
+- Save clipboard history while the app runs.
+- Turn copied text into pinned snippets.
+- Expand shortcuts like `;proposal` into long saved text.
+- Keep data on-device with no cloud sync, analytics, or external service requirement.
+
+## Project Status
+
+This repository is an early open-source macOS 14+ MVP. It is already useful for local clipboard history and text expansion, but it is intentionally narrow: one Mac, local data, and explicit macOS permission requirements.
+
+## Why This Project Exists
+
+Apple Text Replacement works well for short phrases, but it gets awkward fast for long structured text, reusable templates, and snippet libraries that need search, pinning, reordering, and backup. ClipShelf is meant to fill that gap without turning clipboard history into a cloud product.
+
+## Quick Start
+
+Requirements:
+
+- macOS 14 or newer
+- Swift 6 toolchain through Xcode
+
+Build and run:
+
+```bash
+./script/build_and_run.sh
+```
+
+The built app bundle is created at:
+
+```text
+dist/ClipShelf.app
+```
+
+The run script also installs the verified app bundle to:
+
+```text
+/Applications/ClipShelf.app
+```
+
+## Current Capabilities
 
 - Saves copied text, links, images, and file references while the app is running.
 - Lets you search clipboard history.
@@ -24,7 +62,7 @@ It is designed for reusable long text that is too large or too awkward for Apple
 - Skips obvious passwords, tokens, API keys, and credit-card-like text by default.
 - Keeps data local under `~/Library/Application Support/ClipShelf`.
 
-## Mac Permissions
+## Privacy And Permissions
 
 Automatic text replacement requires macOS privacy permissions. Open ClipShelf, go to Settings, and use **Request Mac Permissions**. You may need to allow ClipShelf under:
 
@@ -34,24 +72,6 @@ Automatic text replacement requires macOS privacy permissions. Open ClipShelf, g
 Clipboard history works with fewer permissions, but automatic typed replacement will not work globally until macOS allows the app to watch typing and paste replacement text.
 
 The Settings screen shows both permission states separately. Input Monitoring lets ClipShelf see typed shortcuts such as `;batch`; Accessibility lets ClipShelf remove the shortcut and paste the saved replacement text.
-
-## Build And Run
-
-```bash
-./script/build_and_run.sh
-```
-
-The built app bundle is created at:
-
-```text
-dist/ClipShelf.app
-```
-
-The run script also installs the verified app bundle to:
-
-```text
-/Applications/ClipShelf.app
-```
 
 ## Privacy
 
