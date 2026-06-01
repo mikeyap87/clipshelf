@@ -58,3 +58,7 @@ The run script also installs the verified app bundle to:
 ClipShelf does not use cloud sync, analytics, or external services. Clipboard history and snippets stay on this Mac.
 
 Do not store passwords, private keys, API tokens, banking details, or other sensitive secrets as snippets.
+
+## Open Source
+
+If you want to contribute, start with `CONTRIBUTING.md`. For private vulnerability reports, use `SECURITY.md`. Contributor expectations live in `CODE_OF_CONDUCT.md`.

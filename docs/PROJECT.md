@@ -2,15 +2,15 @@
 
 ## Product
 
-ClipShelf is a native Mac productivity utility for Michael Yap. It combines clipboard history with long-form text snippets and automatic shortcut expansion.
+ClipShelf is a native Mac productivity utility that combines clipboard history with long-form text snippets and automatic shortcut expansion.
 
 ## Who It Serves
 
-The first user is Michael. The app is for repeated personal and business text: emails, application answers, bios, proposal sections, signatures, prompt templates, URLs, and long reusable replies.
+The first users are solo operators, founders, developers, support-heavy users, and anyone who repeatedly reuses personal or business text such as emails, application answers, bios, proposal sections, signatures, prompt templates, URLs, and long reusable replies.
 
 ## Problem
 
-Apple Text Replacement is useful for short text, but it becomes unreliable for long multi-paragraph content. A normal clipboard only remembers the current item. Michael needs one local place to save copied history and turn useful copied text into shortcuts like `;proposal`.
+Apple Text Replacement is useful for short text, but it becomes unreliable for long multi-paragraph content. A normal clipboard only remembers the current item. ClipShelf gives users one local place to save copied history and turn useful copied text into shortcuts like `;proposal`.
 
 ## Core Features
 
@@ -31,7 +31,7 @@ Apple Text Replacement is useful for short text, but it becomes unreliable for l
 
 ## Positioning
 
-ClipShelf is a private local Mac utility, not a cloud notes app or team snippet system. It should feel fast, plain, and trustworthy.
+ClipShelf is a local-first Mac utility, not a cloud notes app or team snippet system. It should feel fast, plain, and trustworthy.
 
 ## Current Architecture
 
@@ -67,7 +67,7 @@ The run script now installs and launches `/Applications/ClipShelf.app` by defaul
 ## Important Decisions
 
 - ClipShelf stays separate from Meeting Intelligence because it has a different always-on privacy model.
-- V1 prioritizes automatic typed replacement over a picker because Michael wants zero extra search/select steps.
+- V1 prioritizes automatic typed replacement over a picker because the primary workflow aims for zero extra search/select steps.
 - QuickPicker-style search can be added later as a fallback for apps that block automatic expansion.
 - Cloud sync, rich text, OCR, and iPhone sync are intentionally out of V1.
 - Four logo directions are tracked in `docs/LOGO_OPTIONS.md`; the current in-app mark and generated app icon follow option 2.
