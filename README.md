@@ -79,6 +79,10 @@ ClipShelf does not use cloud sync, analytics, or external services. Clipboard hi
 
 Do not store passwords, private keys, API tokens, banking details, or other sensitive secrets as snippets.
 
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the current public maintainer priorities.
+
 ## Open Source
 
 If you want to contribute, start with `CONTRIBUTING.md`. For private vulnerability reports, use `SECURITY.md`. Contributor expectations live in `CODE_OF_CONDUCT.md`.
