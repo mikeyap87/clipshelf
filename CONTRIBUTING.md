@@ -23,6 +23,13 @@ swift build
 
 Run checks before opening a pull request.
 
+## Finding Work
+
+- Read [ROADMAP.md](ROADMAP.md) for current maintainer priorities.
+- Look for issues whose titles start with `starter:` if you want a smaller first contribution.
+- Look for issues whose titles start with `help wanted:` if you want a broader task that still has a clear maintainer direction.
+- If you want to propose a larger behavior change, open an issue before building it.
+
 ## Safety Expectations
 
 - Do not commit exported snippet backups, private clipboard samples, or local application-support data.
